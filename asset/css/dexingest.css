@@ -1,0 +1,829 @@
+#dexingest-app,
+#dexingest-app *,
+#dexingest-app *::before,
+#dexingest-app *::after {
+    box-sizing: border-box;
+}
+
+#dexingest-app {
+    --dexingest-border: #d7e2ea;
+    --dexingest-ink: #172b3b;
+    --dexingest-muted: #526779;
+    --dexingest-accent: #075985;
+    color: var(--dexingest-ink);
+    display: block;
+    margin: 0;
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+}
+
+#dexingest-app [hidden] {
+    display: none !important;
+}
+
+#dexingest-app .dexingest-card {
+    background: #fff;
+    border: 1px solid var(--dexingest-border);
+    border-radius: 0.65rem;
+    box-shadow: 0 0.2rem 0.7rem rgb(18 48 72 / 6%);
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    min-width: 0;
+    padding: 1rem clamp(0.85rem, 2vw, 1.25rem);
+}
+
+#dexingest-app .dexingest-progress,
+#dexingest-app .dexingest-history {
+    margin-bottom: 0.85rem;
+}
+
+#dexingest-app .dexingest-top-grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0.35rem 0 0.85rem;
+}
+
+#dexingest-app .dexingest-server-card,
+#dexingest-app .dexingest-local-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+#dexingest-app .dexingest-section-title {
+    color: var(--dexingest-ink);
+    font-size: 1.15rem;
+    line-height: 1.3;
+    margin: 0 0 0.4rem;
+}
+
+#dexingest-app .dexingest-subtitle {
+    color: var(--dexingest-muted);
+    margin: 0 0 0.8rem;
+}
+
+#dexingest-app .dexingest-server-controls {
+    display: block;
+    margin: 0 0 0.7rem;
+}
+
+#dexingest-app .dexingest-provider-label {
+    color: var(--dexingest-ink);
+    display: block;
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+}
+
+#dexingest-app .dexingest-control-row {
+    align-items: stretch;
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+}
+
+#dexingest-app .dexingest-provider-select {
+    background: #fff !important;
+    border: 1px solid #71879a !important;
+    border-radius: 0.35rem;
+    color: var(--dexingest-ink) !important;
+    font: inherit;
+    flex: 1 1 auto;
+    font-weight: 400;
+    height: 40px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    min-height: 40px !important;
+    min-width: 0;
+    padding: 0.35rem 0.55rem;
+    width: auto;
+}
+
+#dexingest-app .dexingest-provider-select:disabled {
+    background: #eef2f5 !important;
+    color: #526779 !important;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+#dexingest-app .dexingest-uploader {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+#dexingest-app .dexingest-drop {
+    align-items: center;
+    background: #f5faff;
+    border: 2px dashed #83a9bf;
+    border-radius: 0.55rem;
+    color: var(--dexingest-ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    justify-content: center;
+    min-height: 8.5rem;
+    padding: 0.65rem 0.85rem;
+    position: relative;
+    text-align: center;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-drop:hover,
+#dexingest-app .dexingest-drop.is-dragging {
+    background: #e5f4fc;
+    border-color: var(--dexingest-accent);
+}
+
+#dexingest-app .dexingest-drop span,
+#dexingest-app .dexingest-file-name,
+#dexingest-app .dexingest-example,
+#dexingest-app .dexingest-muted {
+    color: var(--dexingest-muted);
+}
+
+#dexingest-app .dexingest-drop span {
+    font-size: 0.9rem;
+}
+
+#dexingest-app .dexingest-file-picker {
+    background: #fff;
+    border: 1px solid #71879a;
+    border-radius: 0.35rem;
+    color: var(--dexingest-ink) !important;
+    display: inline-flex;
+    font-weight: 700;
+    padding: 0.4rem 0.8rem;
+}
+
+#dexingest-app .dexingest-drop:focus-within .dexingest-file-picker {
+    outline: 3px solid #7dd3fc;
+    outline-offset: 2px;
+}
+
+#dexingest-app .dexingest-drop input[type="file"] {
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+}
+
+#dexingest-app .dexingest-file-name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app .dexingest-file-name,
+#dexingest-app .dexingest-example {
+    margin: 0;
+}
+
+#dexingest-app .dexingest-upload-actions {
+    display: flex;
+    justify-content: flex-start;
+}
+
+#dexingest-app .dexingest-example {
+    font-size: 0.9rem;
+    min-width: 0;
+}
+
+#dexingest-app .dexingest-example code {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    box-sizing: border-box;
+    display: block;
+    overflow-x: auto;
+    padding: 8px 12px;
+    white-space: nowrap;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-example-label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+#dexingest-app .dexingest-submit,
+#dexingest-app .dexingest-action {
+    background-color: #1d4ed8 !important;
+    border: 1px solid #1d4ed8 !important;
+    border-radius: 0.35rem;
+    box-shadow: none !important;
+    color: #fff !important;
+    flex: 0 0 auto;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    height: 40px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    min-height: 40px !important;
+    box-sizing: border-box !important;
+    padding: 0.4rem 0.9rem;
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-control-row .dexingest-action {
+    align-self: stretch;
+}
+
+#dexingest-app .dexingest-submit:hover:not(:disabled),
+#dexingest-app .dexingest-action:hover:not(:disabled) {
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #fff !important;
+}
+
+#dexingest-app .dexingest-submit:focus-visible,
+#dexingest-app .dexingest-action:focus-visible {
+    outline: 3px solid #7dd3fc;
+    outline-offset: 2px;
+}
+
+#dexingest-app .dexingest-submit:disabled,
+#dexingest-app .dexingest-action:disabled {
+    background-color: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #6b7280 !important;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+#dexingest-app .dexingest-manual-only {
+    background: #f0f5f8;
+    border-left: 3px solid #71879a;
+    color: var(--dexingest-ink);
+    margin: auto 0 0.7rem;
+    padding: 0.45rem 0.7rem;
+}
+
+#dexingest-app .dexingest-manual-only p {
+    margin: 0;
+}
+
+#dexingest-app .dexingest-manual-providers {
+    font-weight: 700;
+    margin-top: 0.2rem !important;
+}
+
+#dexingest-app .dexingest-ready-box {
+    background: #f8fafc;
+    border: 1px solid var(--dexingest-border);
+    border-radius: 0.45rem;
+    margin-top: 0.2rem;
+    padding: 0.55rem 0.7rem;
+}
+
+#dexingest-app .dexingest-ready-box p {
+    margin: 0 0 0.4rem;
+}
+
+#dexingest-app .dexingest-message {
+    font-weight: 700;
+    margin: 0.65rem 0 0;
+}
+
+#dexingest-app .dexingest-message:empty {
+    display: none;
+}
+
+#dexingest-app .dexingest-message[data-kind="error"] {
+    color: #a32020;
+}
+
+#dexingest-app .dexingest-message[data-kind="success"] {
+    color: #17613a;
+}
+
+#dexingest-app .dexingest-progress-summary {
+    font-weight: 700;
+    margin: 0.25rem 0;
+}
+
+#dexingest-app .dexingest-progress-detail {
+    margin: 0.35rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app #dexingest-progress-bar {
+    accent-color: var(--dexingest-accent);
+    display: block;
+    height: 0.8rem;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-table {
+    border-collapse: collapse;
+    margin: 0;
+    min-width: 42rem;
+    table-layout: auto;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-table th,
+#dexingest-app .dexingest-table td {
+    border-bottom: 1px solid var(--dexingest-border);
+    padding: 0.5rem 0.6rem;
+    text-align: left;
+    vertical-align: middle !important;
+}
+
+#dexingest-app .dexingest-table th {
+    background: #f0f5f8;
+    color: var(--dexingest-ink);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+#dexingest-app .dexingest-table td {
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app .dexingest-date {
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-format-chip {
+    background: #f1f5f9;
+    border: 1px solid #dbe3eb;
+    border-radius: 0.25rem;
+    color: #334155;
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    margin: 0 0.2rem 0.15rem 0;
+    padding: 0.12rem 0.35rem;
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-status-cell {
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-status-pill {
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.35;
+    padding: 0.16rem 0.5rem;
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-status-pill.is-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+#dexingest-app .dexingest-status-pill.is-running {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+#dexingest-app .dexingest-status-pill.is-queued {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+#dexingest-app .dexingest-status-pill.is-failed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+#dexingest-app .dexingest-status-pill.is-unknown {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+#dexingest-app .dexingest-error {
+    color: #a32020;
+    font-weight: 700;
+}
+
+@media (min-width: 980px) {
+    #dexingest-app .dexingest-top-grid {
+        align-items: stretch;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 48rem) {
+    #dexingest-app .dexingest-card {
+        padding: 0.85rem;
+    }
+
+    #dexingest-app .dexingest-table {
+        min-width: 38rem;
+    }
+}
+
+#dexingest-app .dexingest-pilot-controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    margin-top: 0.65rem;
+}
+
+#dexingest-app .dexingest-pilot-controls > label:first-child {
+    font-weight: 700;
+}
+
+#dexingest-app .dexingest-pilot-controls select {
+    background: #fff;
+    border: 1px solid #71879a;
+    border-radius: 0.35rem;
+    color: var(--dexingest-ink);
+    font: inherit;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.55rem;
+}
+
+#dexingest-app .dexingest-upload-stage {
+    align-items: center;
+    display: flex;
+    gap: 0.45rem;
+    margin: 0.35rem 0;
+}
+
+#dexingest-app .dexingest-ready-list,
+#dexingest-app .dexingest-quarantine-history ul {
+    margin: 0.4rem 0 0.65rem;
+    padding-left: 1.25rem;
+}
+
+#dexingest-app .dexingest-ready-list li {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.3rem 0;
+}
+
+#dexingest-app .dexingest-ready-list button {
+    min-height: 2rem;
+}
+
+#dexingest-app .dexingest-ready-preview {
+    background: #fff;
+    border: 1px solid var(--dexingest-border);
+    border-radius: 0.4rem;
+    margin-top: 0.7rem;
+    padding: 0.7rem;
+}
+
+#dexingest-app .dexingest-ready-preview h3,
+#dexingest-app .dexingest-ready-preview p {
+    margin: 0.25rem 0 0.55rem;
+}
+
+#dexingest-app .dexingest-ready-preview li {
+    margin-bottom: 0.55rem;
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app .dexingest-quarantine-history {
+    margin-top: 0.8rem;
+}
+
+#dexingest-app .dexingest-quarantine-history summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+#dexingest-app .dexingest-history-detail {
+    white-space: pre-line;
+}
+
+#dexingest-app .dexingest-probe-pending-category {
+    background: #fff7ed;
+    border-radius: 0.2rem;
+    color: #9a3412;
+    font-weight: 700;
+    padding: 0.08rem 0.25rem;
+}
+
+#dexingest-app .dexingest-provider-probe-report pre,
+#dexingest-app .dexingest-ready-preview pre {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.35rem;
+    max-height: 24rem;
+    overflow: auto;
+    padding: 0.6rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app .dexingest-provider-heading {
+    align-items: flex-start;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+#dexingest-app .dexingest-provider-heading .dexingest-subtitle {
+    margin-bottom: 0.65rem;
+}
+
+#dexingest-app .dexingest-provider-table {
+    min-width: 64rem;
+}
+
+#dexingest-app .dexingest-provider-panel:not([hidden]) {
+    border-top: 1px solid var(--dexingest-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+#dexingest-app .dexingest-provider-probe {
+    background: #f5f8fa;
+    border: 1px solid var(--dexingest-border);
+    border-radius: 0.5rem;
+    padding: 0.85rem;
+}
+
+#dexingest-app .dexingest-provider-probe-controls,
+#dexingest-app .dexingest-provider-fields {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+#dexingest-app .dexingest-provider-probe-controls label,
+#dexingest-app .dexingest-provider-fields > label,
+#dexingest-app .dexingest-provider-advanced label {
+    color: var(--dexingest-ink);
+    display: flex;
+    flex-direction: column;
+    font-weight: 700;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+#dexingest-app .dexingest-provider-fields input,
+#dexingest-app .dexingest-provider-fields select,
+#dexingest-app .dexingest-provider-fields textarea,
+#dexingest-app .dexingest-provider-probe-controls input[type="url"],
+#dexingest-app .dexingest-provider-advanced textarea {
+    background: #fff;
+    border: 1px solid #71879a;
+    border-radius: 0.35rem;
+    color: var(--dexingest-ink);
+    font: inherit;
+    font-weight: 400;
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.55rem;
+    width: 100%;
+}
+
+#dexingest-app .dexingest-provider-fields textarea,
+#dexingest-app .dexingest-provider-advanced textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-height: 5rem;
+}
+
+#dexingest-app .dexingest-provider-fields .dexingest-provider-checkbox,
+#dexingest-app .dexingest-provider-probe-controls .dexingest-provider-checkbox {
+    align-items: center;
+    flex-direction: row;
+    font-weight: 400;
+    min-height: 2.5rem;
+}
+
+#dexingest-app .dexingest-provider-checkbox input {
+    flex: 0 0 auto;
+    min-height: 1rem;
+    width: 1rem;
+}
+
+#dexingest-app .dexingest-provider-strategy {
+    border-top: 1px solid var(--dexingest-border);
+    padding-top: 0.85rem;
+}
+
+#dexingest-app .dexingest-provider-advanced {
+    margin-top: 0.8rem;
+}
+
+#dexingest-app .dexingest-provider-advanced summary {
+    cursor: pointer;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+}
+
+#dexingest-app .dexingest-provider-form-actions,
+#dexingest-app .dexingest-provider-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+#dexingest-app .dexingest-provider-chip,
+#dexingest-app .dexingest-provider-id {
+    background: #e8eef3;
+    border-radius: 999px;
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    margin: 0.12rem 0.2rem 0.12rem 0;
+    padding: 0.15rem 0.45rem;
+    white-space: nowrap;
+}
+
+#dexingest-app .dexingest-provider-domains {
+    overflow-wrap: anywhere;
+}
+
+#dexingest-app .dexingest-provider-probe-report {
+    background: #fff;
+    border: 1px solid var(--dexingest-border);
+    border-radius: 0.4rem;
+    margin: 0.7rem 0;
+    padding: 0.7rem;
+}
+
+#dexingest-app .dexingest-probe-notice {
+    border-left: 4px solid #71879a;
+    border-radius: 0.25rem;
+    margin: 0.55rem 0;
+    padding: 0.55rem 0.7rem;
+}
+
+#dexingest-app .dexingest-probe-notice-existing {
+    background: #eaf5fb;
+    border-left-color: #0369a1;
+    color: #164e63;
+    font-weight: 700;
+}
+
+#dexingest-app .dexingest-probe-notice-cdn {
+    background: #f1f5f9;
+    border-left-color: #64748b;
+    color: #334155;
+}
+
+#dexingest-app .dexingest-probe-notice-waf {
+    background: #fef2f2;
+    border-left-color: #b91c1c;
+    color: #991b1b;
+    font-weight: 700;
+}
+
+#dexingest-app .dexingest-provider-probe-report ul {
+    margin: 0.4rem 0;
+    padding-left: 1.4rem;
+}
+
+#dexingest-app .dexingest-provider-status {
+    white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+    #dexingest-app .dexingest-provider-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #dexingest-app .dexingest-provider-heading > button {
+        align-self: flex-start;
+    }
+}
+
+#dexingest-app .dexingest-section-toggle {
+    align-items: center;
+    background: transparent !important;
+    border: 0;
+    color: var(--dexingest-ink) !important;
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-weight: 700;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.1rem 0;
+    text-align: left;
+}
+
+#dexingest-app .dexingest-section-toggle:focus-visible {
+    outline: 3px solid #7dd3fc;
+    outline-offset: 3px;
+}
+
+#dexingest-app .dexingest-section-indicator {
+    display: inline-block;
+    font-size: 0.9em;
+    transition: transform 120ms ease;
+}
+
+#dexingest-app .dexingest-section-toggle[aria-expanded="false"] .dexingest-section-indicator {
+    transform: rotate(-90deg);
+}
+
+#dexingest-app .dexingest-pagination-toolbar,
+#dexingest-app .dexingest-pagination-footer {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem 1rem;
+    justify-content: space-between;
+}
+
+#dexingest-app .dexingest-pagination-toolbar {
+    margin: 0 0 0.55rem;
+}
+
+#dexingest-app .dexingest-pagination-toolbar label {
+    align-items: center;
+    color: var(--dexingest-muted);
+    display: inline-flex;
+    gap: 0.45rem;
+}
+
+#dexingest-app .dexingest-pagination-toolbar select {
+    margin: 0;
+    min-width: 4.5rem;
+}
+
+#dexingest-app .dexingest-pagination-footer {
+    margin-top: 0.65rem;
+}
+
+#dexingest-app .dexingest-pagination-summary {
+    color: var(--dexingest-muted);
+    margin: 0;
+}
+
+#dexingest-app .dexingest-pagination {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+#dexingest-app .dexingest-page-button {
+    background: #fff;
+    border: 1px solid #9aabba;
+    border-radius: 0.3rem;
+    color: var(--dexingest-ink);
+    cursor: pointer;
+    font: inherit;
+    margin: 0;
+    min-height: 2rem;
+    padding: 0.25rem 0.5rem;
+}
+
+#dexingest-app .dexingest-page-button[aria-current="page"] {
+    background: #e0f2fe;
+    border-color: var(--dexingest-accent);
+    color: #0c4a6e;
+    font-weight: 700;
+}
+
+#dexingest-app .dexingest-page-button:disabled {
+    cursor: default;
+    opacity: 0.62;
+}
+
+#dexingest-app .dexingest-page-button:focus-visible {
+    outline: 3px solid #7dd3fc;
+    outline-offset: 2px;
+}
+
+#dexingest-app .dexingest-page-ellipsis {
+    color: var(--dexingest-muted);
+    padding: 0 0.15rem;
+}
+
+@media (max-width: 48rem) {
+    #dexingest-app .dexingest-pagination-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #dexingest-app .dexingest-pagination {
+        max-width: 100%;
+    }
+}
