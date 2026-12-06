@@ -1,0 +1,16 @@
+{
+  "name": "cursodex/dexingest",
+  "description": "Authenticated asynchronous ingestion module for Omeka S",
+  "type": "library",
+  "version": "1.1.0",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "symfony/yaml": "^5.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "DexIngest\\": "src/"
+    }
+  }
+}

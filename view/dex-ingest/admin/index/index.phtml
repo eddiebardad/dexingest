@@ -1,0 +1,329 @@
+<?php
+$assetPath = OMEKA_PATH . '/modules/DexIngest/asset';
+$assetVersion = static function (string $filename) use ($assetPath): string {
+    $mtime = filemtime($assetPath . '/' . $filename);
+    if ($mtime === false) {
+        throw new \RuntimeException(sprintf('Unable to read modification time for %s.', $filename));
+    }
+    return (string) $mtime;
+};
+
+$this->headLink()->appendStylesheet(
+    '/modules/DexIngest/asset/css/dexingest.css?v=' . $assetVersion('css/dexingest.css')
+);
+$this->headScript()->appendFile(
+    '/modules/DexIngest/asset/js/dexingest.js?v=' . $assetVersion('js/dexingest.js')
+);
+?>
+<?= $this->pageTitle($this->translate('DexIngest · Ingesta y proveedores'), 1) ?>
+<div id="page-actions">
+    <a class="button" href="/admin/dex-grid">Abrir DexGrid</a>
+</div>
+<div
+    id="dexingest-app"
+    class="dexingest-app"
+    data-upload-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'upload'])) ?>"
+    data-status-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'status'])) ?>"
+    data-csrf-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'csrf'])) ?>"
+    data-scrape-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'scrape'])) ?>"
+    data-run-ready-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/run-ready')) ?>"
+    data-ready-preview-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/ready-preview')) ?>"
+    data-ready-quarantine-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/ready-quarantine')) ?>"
+    data-csrf-token="<?= $this->escapeHtmlAttr($csrfToken) ?>"
+    data-max-upload="<?= (int) $maxUploadBytes ?>"
+    data-max-uncompressed="<?= (int) $maxUncompressedBytes ?>"
+    data-providers-probe-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-probe'])) ?>"
+    data-providers-save-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-save'])) ?>"
+    data-providers-delete-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-delete'])) ?>"
+    data-base-providers="<?= $this->escapeHtmlAttr(json_encode($baseProviders, JSON_THROW_ON_ERROR)) ?>"
+    data-default-example-provider="<?= $this->escapeHtmlAttr($defaultExampleProvider) ?>"
+>
+    <div class="dexingest-top-grid">
+        <section class="dexingest-card dexingest-server-card" aria-labelledby="dexingest-server-heading">
+            <h2 class="dexingest-section-title" id="dexingest-server-heading">Extracción en servidor</h2>
+            <p class="dexingest-subtitle">
+                Extrae e ingiere en segundo plano con los proveedores habilitados.
+            </p>
+            <div class="dexingest-server-controls">
+                <label class="dexingest-provider-label" for="dexingest-provider">
+                    Proveedor
+                </label>
+                <div class="dexingest-control-row">
+                    <select id="dexingest-provider" class="dexingest-provider-select" disabled>
+                        <option value="">Cargando proveedores…</option>
+                    </select>
+                    <button id="dexingest-scrape-submit" class="button dexingest-action" type="button" disabled>
+                        Extraer e ingerir
+                    </button>
+                </div>
+                <div class="dexingest-pilot-controls">
+                    <label for="dexingest-pilot-limit">Límite por proveedor</label>
+                    <select id="dexingest-pilot-limit">
+                        <option value="0">Sin límite · completo</option>
+                        <option value="5">Piloto · 5</option>
+                        <option value="25">Piloto · 25</option>
+                        <option value="100">Piloto · 100</option>
+                    </select>
+                    <label class="dexingest-provider-checkbox" for="dexingest-stage-only">
+                        <input id="dexingest-stage-only" type="checkbox">
+                        <span>Detener en bandeja de revisión antes de importar</span>
+                    </label>
+                </div>
+            </div>
+            <p id="dexingest-server-message" class="dexingest-message" role="status" aria-live="polite"></p>
+            <div id="dexingest-manual-only" class="dexingest-manual-only" hidden>
+                <p class="dexingest-muted">Requieren extracción local y subida manual:</p>
+                <p id="dexingest-manual-providers" class="dexingest-manual-providers"></p>
+            </div>
+            <div id="dexingest-ready-box" class="dexingest-ready-box">
+                <p id="dexingest-ready-message" class="dexingest-muted">No hay lotes pendientes en la bandeja de revisión.</p>
+                <ul id="dexingest-ready-list" class="dexingest-ready-list"></ul>
+                <button id="dexingest-run-ready" class="button dexingest-action" type="button" disabled>
+                    Ingerir lotes listos
+                </button>
+                <section id="dexingest-ready-preview" class="dexingest-ready-preview" hidden aria-live="polite"></section>
+            </div>
+        </section>
+
+        <section class="dexingest-card dexingest-local-card" aria-labelledby="dexingest-upload-heading">
+            <h2 class="dexingest-section-title" id="dexingest-upload-heading">Subir lote local</h2>
+            <p class="dexingest-subtitle">
+                Selecciona un lote JSONL para validarlo e ingerirlo en segundo plano.
+            </p>
+            <div id="dexingest-uploader" class="dexingest-uploader" role="region" aria-label="Subida de lote">
+                <label id="dexingest-drop" class="dexingest-drop" for="dexingest-file">
+                    <strong>Arrastra un archivo aquí o selecciónalo</strong>
+                    <span class="dexingest-file-picker" aria-hidden="true">Seleccionar archivo</span>
+                    <input id="dexingest-file" type="file" accept=".jsonl,.jsonl.gz,.jsonld,.jsonld.gz">
+                    <span class="dexingest-file-formats">.jsonl, .jsonl.gz, .jsonld o .jsonld.gz; máximo 64 MiB.</span>
+                    <span id="dexingest-file-name" class="dexingest-file-name" aria-live="polite">Ningún archivo seleccionado.</span>
+                </label>
+                <div class="dexingest-upload-actions">
+                    <button id="dexingest-submit" class="button dexingest-submit" type="button" disabled>
+                        Subir lote
+                    </button>
+                </div>
+                <label class="dexingest-provider-checkbox dexingest-upload-stage" for="dexingest-upload-stage-only">
+                    <input id="dexingest-upload-stage-only" type="checkbox">
+                    <span>Detener en bandeja de revisión antes de importar</span>
+                </label>
+                <div class="dexingest-example">
+                    <span class="dexingest-example-label">Ejemplo de extracción local:</span>
+                    <code id="dexingest-example-cmd">uv run cdexer run --provider <?= $this->escapeHtml($defaultExampleProvider) ?> --format jsonl --output <?= $this->escapeHtml($defaultExampleProvider) ?>.jsonl</code>
+                    <p class="dexingest-muted">Para proveedores personalizados o configuraciones modificadas, descarga el manifiesto en el directorio local y añade <code>--providers-file providers.yml</code> después de <code>run</code>.</p>
+                    <a class="button" href="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-download'])) ?>">Descargar providers.yml</a>
+                </div>
+            </div>
+            <p id="dexingest-message" class="dexingest-message" role="status" aria-live="polite"></p>
+        </section>
+    </div>
+
+    <section id="dexingest-progress" class="dexingest-card dexingest-progress" aria-labelledby="dexingest-progress-heading" hidden>
+        <h2 class="dexingest-section-title" id="dexingest-progress-heading">Progreso de ingesta</h2>
+        <p id="dexingest-progress-summary" class="dexingest-progress-summary"></p>
+        <progress id="dexingest-progress-bar" max="100" value="0"></progress>
+        <p id="dexingest-progress-detail" class="dexingest-muted"></p>
+    </section>
+
+    <section class="dexingest-card dexingest-history" aria-labelledby="dexingest-history-heading">
+        <h2 class="dexingest-section-title" id="dexingest-history-heading">
+            <button id="dexingest-history-toggle" class="dexingest-section-toggle" type="button" aria-expanded="true" aria-controls="dexingest-history-content">
+                <span class="dexingest-section-indicator" aria-hidden="true">▾</span>
+                <span>Últimas ingestas (<span id="dexingest-history-count">0</span>)</span>
+            </button>
+        </h2>
+        <div id="dexingest-history-content">
+            <div class="dexingest-pagination-toolbar">
+                <label for="dexingest-history-page-size">Filas por página
+                    <select id="dexingest-history-page-size">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+            </div>
+            <div class="dexingest-table-wrap">
+                <table class="dexingest-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col">Proveedor</th>
+                            <th scope="col">Formato</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Conteos</th>
+                            <th scope="col">Duración, límite y métricas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dexingest-history-body">
+                        <tr><td colspan="7" class="dexingest-muted">Cargando ingestas…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="dexingest-pagination-footer">
+                <p id="dexingest-history-page-summary" class="dexingest-pagination-summary" aria-live="polite"></p>
+                <nav id="dexingest-history-pagination" class="dexingest-pagination" aria-label="Paginación últimas ingestas"></nav>
+            </div>
+            <details class="dexingest-quarantine-history">
+                <summary>Lotes en cuarentena</summary>
+                <ul id="dexingest-quarantine-list"></ul>
+            </details>
+        </div>
+    </section>
+
+    <section class="dexingest-card dexingest-provider-registry" aria-labelledby="dexingest-provider-registry-heading">
+        <div class="dexingest-provider-heading">
+            <div>
+                <h2 class="dexingest-section-title" id="dexingest-provider-registry-heading">
+                    <button id="dexingest-provider-toggle" class="dexingest-section-toggle" type="button" aria-expanded="true" aria-controls="dexingest-provider-content">
+                        <span class="dexingest-section-indicator" aria-hidden="true">▾</span>
+                        <span>Proveedores registrados (<span id="dexingest-provider-count">0</span>)</span>
+                    </button>
+                </h2>
+            </div>
+            <button id="dexingest-provider-add" class="button dexingest-action" type="button">+ Añadir proveedor</button>
+        </div>
+        <div id="dexingest-provider-content">
+            <p class="dexingest-subtitle">Administra el catálogo de proveedores, su disponibilidad y las estrategias de extracción.</p>
+            <div class="dexingest-pagination-toolbar">
+                <label for="dexingest-provider-page-size">Filas por página
+                    <select id="dexingest-provider-page-size">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+            </div>
+            <p id="dexingest-provider-message" class="dexingest-message" role="status" aria-live="polite"></p>
+            <div class="dexingest-table-wrap">
+                <table class="dexingest-table dexingest-provider-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Proveedor</th>
+                            <th scope="col">Dominios</th>
+                            <th scope="col">Estrategia</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Cursos</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dexingest-provider-table-body">
+                        <tr><td colspan="6" class="dexingest-muted">Cargando proveedores…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="dexingest-pagination-footer">
+                <p id="dexingest-provider-page-summary" class="dexingest-pagination-summary" aria-live="polite"></p>
+                <nav id="dexingest-provider-pagination" class="dexingest-pagination" aria-label="Paginación proveedores registrados"></nav>
+            </div>
+            <div id="dexingest-provider-panel" class="dexingest-provider-panel" hidden>
+            <div class="dexingest-provider-heading">
+                <h3 class="dexingest-section-title" id="dexingest-provider-panel-heading">Añadir proveedor</h3>
+                <p id="dexingest-provider-panel-message" class="dexingest-message" role="status" aria-live="polite"></p>
+            </div>
+
+            <section class="dexingest-provider-probe" aria-labelledby="dexingest-provider-probe-heading">
+                <h4 class="dexingest-section-title" id="dexingest-provider-probe-heading">Autodiagnóstico de URL (probe)</h4>
+                <p class="dexingest-subtitle">Inspecciona una URL pública con presupuestos acotados; no guarda cambios hasta que confirmes el proveedor.</p>
+                <div class="dexingest-provider-probe-controls">
+                    <label>URL semilla (https://...)
+                        <input id="dexingest-provider-seed-url" type="url" autocomplete="url" placeholder="https://..." inputmode="url">
+                    </label>
+                    <label class="dexingest-provider-checkbox">
+                        <input id="dexingest-provider-try-browser" type="checkbox">
+                        <span>Probar navegador headless si HTTP estático no basta</span>
+                    </label>
+                    <button id="dexingest-provider-probe" class="button dexingest-action" type="button">Probar compatibilidad</button>
+                </div>
+                <p id="dexingest-provider-probe-message" class="dexingest-message" role="status" aria-live="polite"></p>
+                <div id="dexingest-provider-probe-report" class="dexingest-provider-probe-report" hidden></div>
+                <button id="dexingest-provider-use-suggestion" class="button" type="button" hidden>Usar configuración sugerida</button>
+            </section>
+
+            <div class="dexingest-provider-fields">
+                <label>ID
+                    <input id="dexingest-provider-id" type="text" autocomplete="off" pattern="[a-z][a-z0-9_]*" required>
+                </label>
+                <label>Nombre
+                    <input id="dexingest-provider-name" type="text" autocomplete="organization" required>
+                </label>
+                <label>URL base
+                    <input id="dexingest-provider-base-url" type="url" autocomplete="url" required>
+                </label>
+                <label>Dominios permitidos
+                    <textarea id="dexingest-provider-allowed-hosts" rows="3" placeholder="Separados por comas o saltos de línea" required></textarea>
+                </label>
+                <label>Idioma predeterminado
+                    <input id="dexingest-provider-language" type="text" maxlength="3" pattern="[a-zA-Z]{2,3}" value="es" required>
+                </label>
+                <label>Acceso predeterminado
+                    <select id="dexingest-provider-access-type">
+                        <option value="Gratis con certificado">Gratis con certificado</option>
+                        <option value="Gratis con certificado de pago">Gratis con certificado de pago</option>
+                        <option value="Gratis sin certificado">Gratis sin certificado</option>
+                    </select>
+                </label>
+                <label>Modo de acceso
+                    <select id="dexingest-provider-access-mode">
+                        <option value="fixed">Fijo</option>
+                        <option value="detect">Detectar</option>
+                    </select>
+                </label>
+                <label>Límite recomendado
+                    <input id="dexingest-provider-limit" type="number" min="0" max="50000" step="1" value="0" required>
+                </label>
+                <label class="dexingest-provider-checkbox">
+                    <input id="dexingest-provider-enabled" type="checkbox" checked>
+                    <span>Habilitado</span>
+                </label>
+                <label class="dexingest-provider-checkbox">
+                    <input id="dexingest-provider-waf" type="checkbox">
+                    <span>Sensible a WAF de datacenter (solo local)</span>
+                </label>
+                <label class="dexingest-provider-checkbox">
+                    <input id="dexingest-provider-browser" type="checkbox">
+                    <span>Requiere navegador</span>
+                </label>
+            </div>
+
+            <div class="dexingest-provider-strategy">
+                <h4 class="dexingest-section-title">Estrategias</h4>
+                <div class="dexingest-provider-fields">
+                    <label>Driver guiado
+                        <select id="dexingest-provider-driver">
+                            <option value="sitemap_html">sitemap_html</option>
+                            <option value="sitemap_jsonld">sitemap_jsonld</option>
+                            <option value="html_catalog">html_catalog</option>
+                            <option value="jsonld_itemlist">jsonld_itemlist</option>
+                            <option value="rss_catalog">rss_catalog</option>
+                        </select>
+                    </label>
+                    <label>Transport
+                        <select id="dexingest-provider-transport">
+                            <option value="httpx">httpx</option>
+                            <option value="browser">browser</option>
+                        </select>
+                    </label>
+                    <label>URL include
+                        <textarea id="dexingest-provider-url-include" rows="3" placeholder="Una expresión por línea"></textarea>
+                    </label>
+                    <label>URL exclude
+                        <textarea id="dexingest-provider-url-exclude" rows="3" placeholder="Una expresión por línea"></textarea>
+                    </label>
+                </div>
+                <details class="dexingest-provider-advanced">
+                    <summary>JSON avanzado de strategies</summary>
+                    <label for="dexingest-provider-strategies">JSON completo (se conservan estrategias y campos no editados)</label>
+                    <textarea id="dexingest-provider-strategies" rows="10" spellcheck="false"></textarea>
+                </details>
+            </div>
+            <div class="dexingest-provider-form-actions">
+                <button id="dexingest-provider-save" class="button button-primary" type="button">Guardar proveedor</button>
+                <button id="dexingest-provider-cancel" class="button" type="button">Cancelar</button>
+            </div>
+            </div>
+        </div>
+    </section>
+</div>

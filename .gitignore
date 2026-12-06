@@ -1,0 +1,14 @@
+.*
+!.gitignore
+!.github/
+/vendor/
+/node_modules/
+/cache/
+/runs/
+/spool/
+/runtime/
+/var/
+/config/local.config.php
+*.log
+*.db
+*.tmp
