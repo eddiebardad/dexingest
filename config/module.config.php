@@ -89,7 +89,7 @@ return [
                                 'options' => [
                                     'route' => '/:action',
                                     'constraints' => [
-                                        'action' => 'upload|status|csrf|scrape|providers-probe|providers-save|providers-delete|providers-download',
+                                        'action' => 'upload|status|csrf|scrape|providers-probe|providers-save|providers-delete|providers-download|tombstones|tombstones-clear',
                                     ],
                                 ],
                             ],

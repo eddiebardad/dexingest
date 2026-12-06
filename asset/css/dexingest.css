@@ -35,7 +35,8 @@
 }
 
 #dexingest-app .dexingest-progress,
-#dexingest-app .dexingest-history {
+#dexingest-app .dexingest-history,
+#dexingest-app .dexingest-tombstones {
     margin-bottom: 0.85rem;
 }
 
