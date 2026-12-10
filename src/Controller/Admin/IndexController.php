@@ -384,6 +384,42 @@ class IndexController extends AbstractActionController
         return $this->providerPostAction('/ingest/providers/delete');
     }
 
+    public function tombstonesAction()
+    {
+        if (!$this->authorized()) {
+            return $this->forbidden();
+        }
+        if (!$this->getRequest()->isGet()) {
+            return $this->jsonError(405, 'method_not_allowed');
+        }
+        $query = [];
+        foreach (['limit', 'offset', 'provider', 'q'] as $name) {
+            $value = $this->params()->fromQuery($name);
+            if ($value !== null) {
+                if (!is_string($value) || strlen($value) > 1024) {
+                    return $this->jsonError(400, 'invalid_tombstone_filter');
+                }
+                $query[$name] = $value;
+            }
+        }
+        $path = '/tombstones' . ($query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
+        $this->closeSession();
+        try {
+            $result = $this->runnerRequest('GET', $path);
+        } catch (\RuntimeException) {
+            return $this->jsonError(502, 'runner_unavailable');
+        }
+        if (!is_array($result['body']) || $result['status'] < 100 || $result['status'] > 599) {
+            return $this->jsonError(502, 'runner_response_invalid');
+        }
+        return $this->jsonResponse($result['status'], $result['body']);
+    }
+
+    public function tombstonesClearAction()
+    {
+        return $this->providerPostAction('/tombstones/clear', 30, false, 1024 * 1024);
+    }
+
     public function providersDownloadAction()
     {
         if (!$this->authorized()) {
@@ -507,7 +543,8 @@ class IndexController extends AbstractActionController
     private function providerPostAction(
         string $path,
         int $timeout = 30,
-        bool $normalizeDefaultLanguage = false
+        bool $normalizeDefaultLanguage = false,
+        ?int $maxBody = null
     )
     {
         if (!$this->authorized()) {
@@ -519,9 +556,13 @@ class IndexController extends AbstractActionController
         if (!$this->validCsrf()) {
             return $this->jsonError(403, 'csrf_token_invalid');
         }
+        $content = $this->getRequest()->getContent();
+        if ($maxBody !== null && strlen($content) > $maxBody) {
+            return $this->jsonError(413, 'request_too_large');
+        }
         try {
             $payload = json_decode(
-                $this->getRequest()->getContent(),
+                $content,
                 true,
                 32,
                 JSON_THROW_ON_ERROR

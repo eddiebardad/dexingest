@@ -35,6 +35,8 @@ $this->headScript()->appendFile(
     data-providers-probe-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-probe'])) ?>"
     data-providers-save-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-save'])) ?>"
     data-providers-delete-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'providers-delete'])) ?>"
+    data-tombstones-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'tombstones'])) ?>"
+    data-tombstones-clear-url="<?= $this->escapeHtmlAttr($this->url('admin/dex-ingest/default', ['action' => 'tombstones-clear'])) ?>"
     data-base-providers="<?= $this->escapeHtmlAttr(json_encode($baseProviders, JSON_THROW_ON_ERROR)) ?>"
     data-default-example-provider="<?= $this->escapeHtmlAttr($defaultExampleProvider) ?>"
 >
@@ -169,6 +171,39 @@ $this->headScript()->appendFile(
                 <summary>Lotes en cuarentena</summary>
                 <ul id="dexingest-quarantine-list"></ul>
             </details>
+        </div>
+    </section>
+
+    <section class="dexingest-card dexingest-tombstones" aria-labelledby="dexingest-tombstones-heading">
+        <h2 class="dexingest-section-title" id="dexingest-tombstones-heading">
+            <button id="dexingest-tombstones-toggle" class="dexingest-section-toggle" type="button" aria-expanded="true" aria-controls="dexingest-tombstones-content">
+                <span class="dexingest-section-indicator" aria-hidden="true">▾</span>
+                <span>Lápidas / Cursos omitidos (<span id="dexingest-tombstones-count">…</span>)</span>
+            </button>
+        </h2>
+        <div id="dexingest-tombstones-content">
+            <p class="dexingest-subtitle">Quitar una lápida permite que una futura ingesta vuelva a crear el curso. Revise el alcance antes de borrar.</p>
+            <p id="dexingest-tombstones-message" class="dexingest-message" role="status" aria-live="polite"></p>
+            <div id="dexingest-tombstones-controls" hidden>
+                <ul id="dexingest-tombstones-groups"></ul>
+                <form id="dexingest-tombstones-filter" class="dexingest-pagination-toolbar">
+                    <label>Buscar URL o proveedor <input id="dexingest-tombstones-q" type="search" maxlength="255"></label>
+                    <label>Proveedor o dominio <input id="dexingest-tombstones-provider" type="search" maxlength="255"></label>
+                    <button class="button" type="submit">Filtrar</button>
+                    <button id="dexingest-tombstones-reset" class="button" type="button">Limpiar filtros</button>
+                    <button id="dexingest-tombstones-clear-all" class="button" type="button">Borrar todas las lápidas</button>
+                </form>
+                <div class="dexingest-table-wrap">
+                    <table class="dexingest-table">
+                        <thead><tr><th scope="col">URL canónica</th><th scope="col">Proveedor / Dominio</th><th scope="col">Motivo</th><th scope="col">Fecha</th><th scope="col">Acción</th></tr></thead>
+                        <tbody id="dexingest-tombstones-body"></tbody>
+                    </table>
+                </div>
+                <div class="dexingest-pagination-footer">
+                    <p id="dexingest-tombstones-page-summary" class="dexingest-pagination-summary" aria-live="polite"></p>
+                    <nav id="dexingest-tombstones-pagination" class="dexingest-pagination" aria-label="Paginación de lápidas"></nav>
+                </div>
+            </div>
         </div>
     </section>
 

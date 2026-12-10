@@ -29,3 +29,10 @@
 - Assert the packaged seed contains exactly the four base providers.
 - Exercise ACL, CSRF, upload allowlist/size/path checks, 202 cleanup behavior, and provider-download headers without contacting external providers or enqueueing a production job.
 - Scan repository content and Git history for production paths, host details, credentials, and runtime artifacts before publication.
+
+## Tombstone panel
+
+- Reads paginated/filterable tombstones and provider/domain summaries from Runner; successful ingest completion refreshes the view.
+- Clears selected URLs, bounded URL lists, providers/domains, or all tombstones only after confirmation, ACL, POST and CSRF checks.
+- Provider deletion can request tombstone cleanup only via an explicit unchecked-by-default option.
+- Removing tombstones mutates Runner SQLite and may permit re-ingestion; do not describe it as a course delete or use it for diagnostics.

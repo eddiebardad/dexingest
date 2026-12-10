@@ -36,6 +36,8 @@ class Module extends AbstractModule
                 'providers-save',
                 'providers-delete',
                 'providers-download',
+                'tombstones',
+                'tombstones-clear',
                 'legacyRedirect',
             ]
         );

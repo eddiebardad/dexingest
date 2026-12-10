@@ -19,6 +19,18 @@ const init = () => {
     const historyPageSize = document.getElementById('dexingest-history-page-size');
     const historyPageSummary = document.getElementById('dexingest-history-page-summary');
     const historyPagination = document.getElementById('dexingest-history-pagination');
+    const tombstonesCount = document.getElementById('dexingest-tombstones-count');
+    const tombstonesToggle = document.getElementById('dexingest-tombstones-toggle');
+    const tombstonesContent = document.getElementById('dexingest-tombstones-content');
+    const tombstonesControls = document.getElementById('dexingest-tombstones-controls');
+    const tombstonesMessage = document.getElementById('dexingest-tombstones-message');
+    const tombstonesGroups = document.getElementById('dexingest-tombstones-groups');
+    const tombstonesBody = document.getElementById('dexingest-tombstones-body');
+    const tombstonesFilter = document.getElementById('dexingest-tombstones-filter');
+    const tombstonesQuery = document.getElementById('dexingest-tombstones-q');
+    const tombstonesProvider = document.getElementById('dexingest-tombstones-provider');
+    const tombstonesPageSummary = document.getElementById('dexingest-tombstones-page-summary');
+    const tombstonesPagination = document.getElementById('dexingest-tombstones-pagination');
     const providerSelect = document.getElementById('dexingest-provider');
     const scrapeButton = document.getElementById('dexingest-scrape-submit');
     const pilotLimit = document.getElementById('dexingest-pilot-limit');
@@ -88,6 +100,11 @@ const init = () => {
     let registeredProviders = [];
     let historyPage = 1;
     let providerPage = 1;
+    let tombstonesPage = 1;
+    let tombstonesRequest = 0;
+    let tombstonesFilters = { q: '', provider: '' };
+    let lastTombstoneJob = '';
+    let tombstonesMutation = false;
 
     const readResponse = async (response) => {
         const text = await response.text();
@@ -288,7 +305,137 @@ const init = () => {
 
     const countSummary = (counts) => {
         if (!counts) return 'Sin conteos disponibles.';
-        return `Creados: ${formatNumber(counts.created)} · Actualizados: ${formatNumber(counts.updated)} · Sin cambios: ${formatNumber(counts.unchanged)} · Errores: ${formatNumber(counts.errors)}`;
+        const skipped = Number(counts.tombstoned_skipped);
+        const tombstoneLabel = Number.isFinite(skipped) && skipped > 0
+            ? ` · Omitidos (lápida): ${formatNumber(skipped)}`
+            : '';
+        return `Creados: ${formatNumber(counts.created)} · Actualizados: ${formatNumber(counts.updated)} · Sin cambios: ${formatNumber(counts.unchanged)} · Errores: ${formatNumber(counts.errors)}${tombstoneLabel}`;
+    };
+
+    const getTombstones = async (filters, page) => {
+        const url = new URL(root.dataset.tombstonesUrl, window.location.origin);
+        url.searchParams.set('limit', '10');
+        url.searchParams.set('offset', String((page - 1) * 10));
+        if (filters.q) url.searchParams.set('q', filters.q);
+        if (filters.provider) url.searchParams.set('provider', filters.provider);
+        const { response, data } = await readResponse(await fetch(url, {
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: AbortSignal.timeout(15000),
+        }));
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        if (!Number.isInteger(data.total) || data.total < 0
+            || !Array.isArray(data.by_provider) || !Array.isArray(data.items)) {
+            throw new Error('Respuesta de lápidas incompleta.');
+        }
+        return data;
+    };
+
+    const clearTombstones = async (payload, confirmation) => {
+        if (tombstonesMutation) return;
+        if (!window.confirm(`${confirmation}\n\nUna futura ingesta podría volver a crear los cursos.`)) return;
+        tombstonesMutation = true;
+        tombstonesMessage.textContent = 'Borrando lápidas…';
+        try {
+            const parsed = await postAction(root.dataset.tombstonesClearUrl, payload);
+            if (!parsed.response.ok || parsed.data.ok !== true) {
+                throw new Error(parsed.data.error || `HTTP ${parsed.response.status}`);
+            }
+            if (await refreshTombstones()) {
+                tombstonesMessage.textContent = `Lápidas borradas: ${formatNumber(parsed.data.deleted)}.`;
+            }
+        } catch (error) {
+            tombstonesMessage.textContent = `No se pudieron borrar las lápidas: ${error.message}`;
+            tombstonesMessage.dataset.kind = 'error';
+        } finally {
+            tombstonesMutation = false;
+        }
+    };
+
+    const refreshTombstones = async () => {
+        const request = ++tombstonesRequest;
+        const filters = { ...tombstonesFilters };
+        try {
+            const filtered = await getTombstones(filters, tombstonesPage);
+            const all = filters.q || filters.provider ? await getTombstones({}, 1) : filtered;
+            if (request !== tombstonesRequest) return false;
+            const lastPage = Math.max(1, Math.ceil(filtered.total / 10));
+            if (tombstonesPage > lastPage) {
+                tombstonesPage = lastPage;
+                return await refreshTombstones();
+            }
+            tombstonesCount.textContent = formatNumber(all.total);
+            tombstonesControls.hidden = all.total === 0;
+            tombstonesMessage.dataset.kind = '';
+            tombstonesMessage.textContent = all.total === 0 ? 'No hay lápidas.' : '';
+            tombstonesGroups.replaceChildren();
+            all.by_provider.forEach((group) => {
+                const item = document.createElement('li');
+                const label = document.createElement('span');
+                label.textContent = `${group.provider || 'Sin proveedor'} · ${group.domain || 'Sin dominio'}: ${formatNumber(group.count)} `;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'button';
+                button.textContent = 'Borrar lápidas de este proveedor';
+                button.disabled = !group.provider;
+                button.addEventListener('click', () => clearTombstones(
+                    { provider: group.provider },
+                    `¿Borrar todas las lápidas asociadas a «${group.provider}», incluso en otros dominios o coincidentes por hostname?`
+                ));
+                item.append(label, button);
+                tombstonesGroups.append(item);
+            });
+            tombstonesBody.replaceChildren();
+            const reasons = {
+                dexgrid_manual_delete: 'Borrado manual en DexGrid',
+                resource_deleted: 'Baja en Omeka',
+                resource_removed_from_course_class: 'Fuera de la clase Course',
+            };
+            if (!filtered.items.length) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 5;
+                cell.textContent = 'No hay lápidas con estos filtros.';
+                row.append(cell);
+                tombstonesBody.append(row);
+            }
+            filtered.items.forEach((entry) => {
+                const row = document.createElement('tr');
+                const timestamp = Number(entry.created_at);
+                const date = Number.isFinite(timestamp) && timestamp > 0
+                    ? dateFormat.format(new Date(timestamp * 1000)) : '—';
+                [entry.canonical_url, `${entry.provider || '—'} / ${entry.domain || '—'}`,
+                    reasons[entry.reason] || entry.reason || '—', date].forEach((value) => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.append(cell);
+                });
+                const actions = document.createElement('td');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'button';
+                button.textContent = 'Quitar lápida';
+                button.addEventListener('click', () => clearTombstones(
+                    { canonical_urls: [entry.canonical_url] },
+                    `¿Quitar la lápida de «${entry.canonical_url}»?`
+                ));
+                actions.append(button);
+                row.append(actions);
+                tombstonesBody.append(row);
+            });
+            renderPagination(tombstonesPagination, tombstonesPageSummary, filtered.total, tombstonesPage, 10, (page) => {
+                tombstonesPage = page;
+                refreshTombstones();
+            });
+            return true;
+        } catch (error) {
+            if (request !== tombstonesRequest) return false;
+            tombstonesCount.textContent = '—';
+            tombstonesControls.hidden = true;
+            tombstonesMessage.dataset.kind = 'error';
+            tombstonesMessage.textContent = `No se pudieron consultar las lápidas: ${error.message}`;
+            return false;
+        }
     };
 
     const isActive = (job) => job && (job.status === 'queued' || job.status === 'running');
@@ -383,6 +530,7 @@ const init = () => {
                 || 'updated' in job.counts
                 || 'unchanged' in job.counts
                 || 'errors' in job.counts
+                || 'tombstoned_skipped' in job.counts
             );
             let countLabel = 'Sin conteos disponibles.';
             if (job.type === 'scrape') {
@@ -450,6 +598,7 @@ const init = () => {
             if (metrics.ingest && typeof metrics.ingest === 'object') {
                 detailLines.push(
                     `Importación: ${Object.entries(metrics.ingest)
+                        .filter(([key, value]) => value != null && (key !== 'tombstoned_skipped' || Number(value) > 0))
                         .map(([key, value]) => `${key} ${formatNumber(value)}`)
                         .join(' · ')}`
                 );
@@ -700,10 +849,17 @@ const init = () => {
             deleteButton.type = 'button';
             deleteButton.textContent = 'Eliminar';
             deleteButton.disabled = acquisitionActive || !csrf;
+            const clearLabel = document.createElement('label');
+            clearLabel.className = 'dexingest-provider-checkbox';
+            clearLabel.hidden = true;
+            const clearCheckbox = document.createElement('input');
+            clearCheckbox.type = 'checkbox';
+            clearLabel.append(clearCheckbox, document.createTextNode(' Borrar también las lápidas asociadas a este proveedor'));
             deleteButton.addEventListener('click', () => {
                 if (deleteButton.dataset.confirm !== 'yes') {
                     deleteButton.dataset.confirm = 'yes';
                     deleteButton.textContent = 'Confirmar eliminación';
+                    clearLabel.hidden = false;
                     setProviderMessage(
                         Number(provider.course_count) > 0
                             ? `Confirma eliminar «${provider.name}». Los ${formatNumber(provider.course_count)} cursos ya publicados en Omeka S se conservarán.`
@@ -712,10 +868,10 @@ const init = () => {
                     );
                     return;
                 }
-                deleteProvider(provider.id);
+                deleteProvider(provider.id, clearCheckbox.checked);
             });
 
-            actionsCell.append(editButton, toggleButton, deleteButton);
+            actionsCell.append(editButton, toggleButton, deleteButton, clearLabel);
             row.append(nameCell, domainsCell, strategyCell, statusCell, coursesCell, actionsCell);
             providerTable.append(row);
         });
@@ -897,13 +1053,14 @@ const init = () => {
         }
     };
 
-    const deleteProvider = async (id) => {
+    const deleteProvider = async (id, clearTombstonesForProvider) => {
         setProviderMessage('Eliminando proveedor…');
         try {
-            const parsed = await postAction(root.dataset.providersDeleteUrl, { id });
+            const parsed = await postAction(root.dataset.providersDeleteUrl, { id, clear_tombstones: clearTombstonesForProvider });
             if (!parsed.response.ok) throw new Error(actionError(parsed));
             setProviderMessage('Proveedor eliminado; los cursos y lotes históricos se conservan.', 'success');
             await refresh();
+            await refreshTombstones();
         } catch (error) {
             setProviderMessage(`No se pudo eliminar el proveedor: ${error.message}`, 'error');
         }
@@ -1205,7 +1362,7 @@ const init = () => {
             activeJobId = null;
             return false;
         }
-        progressSection.hidden = !isActive(job);
+        progressSection.hidden = !isActive(job) && job.status !== 'done';
         activeJobId = isActive(job) ? job.job_id : null;
         const progress = job.progress || {};
         const current = Number(progress.processed || 0);
@@ -1224,11 +1381,17 @@ const init = () => {
             || 'updated' in job.counts
             || 'unchanged' in job.counts
             || 'errors' in job.counts
+            || 'tombstoned_skipped' in job.counts
         );
         progressDetail.textContent = [
             hasIngestCounts ? countSummary(job.counts) : '',
             job.error || '',
         ].filter(Boolean).join(' · ');
+        if (job.status === 'done' && ['ingest', 'ingest_uploaded_batch'].includes(job.type)
+            && job.job_id !== lastTombstoneJob) {
+            lastTombstoneJob = job.job_id;
+            await refreshTombstones();
+        }
         progressBar.hidden = !(total > 0);
         if (total > 0) {
             progressBar.max = total;
@@ -1366,6 +1529,23 @@ const init = () => {
         providerContent,
         'dexingest-provider-collapsed'
     );
+    initializeSectionToggle(tombstonesToggle, tombstonesContent, 'dexingest-tombstones-collapsed');
+    tombstonesFilter.addEventListener('submit', (event) => {
+        event.preventDefault();
+        tombstonesFilters = { q: tombstonesQuery.value.trim(), provider: tombstonesProvider.value.trim() };
+        tombstonesPage = 1;
+        refreshTombstones();
+    });
+    document.getElementById('dexingest-tombstones-reset').addEventListener('click', () => {
+        tombstonesQuery.value = '';
+        tombstonesProvider.value = '';
+        tombstonesFilters = { q: '', provider: '' };
+        tombstonesPage = 1;
+        refreshTombstones();
+    });
+    document.getElementById('dexingest-tombstones-clear-all').addEventListener('click', () => clearTombstones(
+        { all: true }, '¿Borrar TODAS las lápidas, independientemente de los filtros?'
+    ));
     historyPageSize.addEventListener('change', () => {
         historyPage = 1;
         writePreference('dexingest-history-page-size', historyPageSize.value);
@@ -1606,6 +1786,7 @@ const init = () => {
         providerAddButton.disabled = acquisitionActive;
     }).catch((error) => setServerMessage(error.message, 'error'));
 
+    refreshTombstones();
     startPolling();
 };
 
