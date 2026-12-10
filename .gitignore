@@ -12,3 +12,17 @@
 *.log
 *.db
 *.tmp
+.env
+.env.*
+*.env
+*.sql
+*.sqlite*
+*.tar.gz
+*.jsonl
+*.jsonld
+*.gz
+*.sock
+*.key
+*.pem
+local.config.php
+database.ini
