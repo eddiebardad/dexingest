@@ -41,3 +41,8 @@ Run `php -l` on all PHP/PHTML files and test the controller factory with both ex
 ## Tombstone review
 
 The admin page includes a paginated, searchable tombstone view backed by Runner `GET /tombstones`. `POST /tombstones/clear` supports one canonical URL, a bounded URL list, provider, domain, or an explicitly confirmed clear-all operation. Provider deletion can optionally clear its tombstones; this is unchecked by default. Every mutation remains behind the existing admin ACL and CSRF controls and delegates through the authorized Unix socket. Removing a tombstone changes Runner SQLite state and can permit a future re-ingest; inspect the exact selection and obtain authorization and a verified backup before using it. The panel never deletes or republishes Omeka courses.
+
+## Release Snapshot (2026-12-28)
+
+- **Version & capabilities:** `v1.1.0` (MIT). Administrative batch upload (`.jsonld`, `.jsonl`, `.jsonl.gz`), Runner queue monitoring, and paginated/filterable tombstone review and cleanup (`tombstones` / `tombstones-clear`) with role and CSRF enforcement.
+- **Changelog:** see [`CHANGELOG.md`](CHANGELOG.md) for verified commit history.
